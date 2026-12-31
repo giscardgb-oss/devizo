@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum DocType {
+  DEVIS
+  FACTURE
+  CONTRAT
+}
+
+enum DocStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  name                 String
+  companyName          String?
+  companyAddress       String?
+  companyEmail         String?
+  companyPhone         String?
+  companyLogoUrl       String?
+  brandColor           String    @default("#2563eb")
+  plan                 Plan      @default(FREE)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?
+  stripeCurrentPeriodEnd DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  clients   Client[]
+  documents Document[]
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  email     String?
+  address   String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  documents Document[]
+
+  @@index([userId])
+}
+
+model Document {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String
+  client     Client    @relation(fields: [clientId], references: [id])
+  type       DocType
+  number     String
+  status     DocStatus @default(DRAFT)
+  issueDate  DateTime  @default(now())
+  dueDate    DateTime?
+  currency   String    @default("EUR")
+  taxRate    Float     @default(0)
+  notes      String?
+  terms      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  items DocumentItem[]
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+model DocumentItem {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Float    @default(1)
+  unitPrice   Float    @default(0)
+  position    Int      @default(0)
+
+  @@index([documentId])
+}
